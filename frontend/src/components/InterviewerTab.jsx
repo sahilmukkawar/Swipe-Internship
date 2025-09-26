@@ -49,6 +49,24 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedCandidate, setSelectedCandidate] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Load candidates from backend on component mount
+  useEffect(() => {
+    fetchCandidates();
+  }, []);
+
+  const fetchCandidates = async () => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API}/candidates`);
+      setCandidates(response.data.candidates);
+    } catch (error) {
+      console.error('Error fetching candidates:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Filter and sort candidates
   const filteredCandidates = candidates
