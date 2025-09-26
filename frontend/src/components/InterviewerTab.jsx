@@ -393,19 +393,19 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="text-sm font-medium text-slate-600">Name</label>
-                      <p className="text-lg">{selectedCandidate.name}</p>
+                      <p className="text-lg">{selectedCandidate.candidate?.name}</p>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-slate-600">Email</label>
-                      <p className="text-lg">{selectedCandidate.email}</p>
+                      <p className="text-lg">{selectedCandidate.candidate?.email}</p>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-slate-600">Phone</label>
-                      <p className="text-lg">{selectedCandidate.phone}</p>
+                      <p className="text-lg">{selectedCandidate.candidate?.phone}</p>
                     </div>
                     <div>
                       <label className="text-sm font-medium text-slate-600">Status</label>
-                      <div className="mt-1">{getStatusBadge(selectedCandidate)}</div>
+                      <div className="mt-1">{getStatusBadge(selectedCandidate.candidate)}</div>
                     </div>
                   </div>
                   
