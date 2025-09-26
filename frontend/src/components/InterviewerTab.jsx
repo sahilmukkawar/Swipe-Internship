@@ -433,7 +433,7 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
                 <CardContent>
                   <ScrollArea className="h-[400px] w-full rounded-md border p-4">
                     <div className="space-y-4">
-                      {selectedCandidate.chatHistory?.map((message) => (
+                      {selectedCandidate.chat_history?.map((message) => (
                         <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
                           <div className={`max-w-[80%] p-3 rounded-lg ${
                             message.type === 'user' 
