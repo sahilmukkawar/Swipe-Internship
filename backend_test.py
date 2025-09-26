@@ -356,6 +356,7 @@ SKILLS:
         tests = [
             ("Health Check", self.test_health_check),
             ("Resume Upload", self.test_resume_upload),
+            ("Update Candidate Info", self.test_update_candidate_info),
             ("Start Interview", self.test_start_interview),
             ("Submit Answer", self.test_submit_answer),
             ("Get Candidates", self.test_get_candidates),
