@@ -174,6 +174,37 @@ SKILLS:
             self.log_test("Resume Upload", False, f"Request failed: {str(e)}")
             return False
     
+    def test_update_candidate_info(self) -> bool:
+        """Test POST /api/candidates/{id}/update-info to add missing information"""
+        if not self.test_candidate_id:
+            self.log_test("Update Candidate Info", False, "No candidate ID available from previous test")
+            return False
+            
+        try:
+            update_data = {
+                "name": "John Smith",
+                "email": "john.smith@email.com",
+                "phone": "+1-555-0123"
+            }
+            
+            response = self.session.post(
+                f"{self.base_url}/candidates/{self.test_candidate_id}/update-info",
+                json=update_data,
+                timeout=TEST_TIMEOUT
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                self.log_test("Update Candidate Info", True, f"Candidate info updated: {data}")
+                return True
+            else:
+                self.log_test("Update Candidate Info", False, f"HTTP {response.status_code}: {response.text}", response.text)
+                return False
+                
+        except Exception as e:
+            self.log_test("Update Candidate Info", False, f"Request failed: {str(e)}")
+            return False
+
     def test_start_interview(self) -> bool:
         """Test POST /api/candidates/{id}/start-interview"""
         if not self.test_candidate_id:
