@@ -186,19 +186,50 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     }
   };
 
-  const startInterview = () => {
-    const updatedCandidate = {
-      ...candidate,
-      interviewStarted: true,
-      startedAt: new Date().toISOString(),
-      currentQuestion: 1
-    };
+  const startInterview = async () => {
+    try {
+      const response = await axios.post(`${API}/candidates/${candidate.id}/start-interview`, {});
+      const { question } = response.data;
+      
+      const updatedCandidate = {
+        ...candidate,
+        interviewStarted: true,
+        startedAt: new Date().toISOString(),
+        currentQuestion: 1,
+        currentQuestionId: question.id
+      };
 
-    setCandidate(updatedCandidate);
-    
-    setTimeout(() => {
-      askNextQuestion(1);
-    }, 1000);
+      setCandidate(updatedCandidate);
+      
+      const systemMessage = {
+        id: Date.now().toString(),
+        type: 'system',
+        message: `Question 1 (${question.difficulty} - ${question.time_limit}s): ${question.question_text}`,
+        timestamp: new Date().toISOString(),
+        question: {
+          number: 1,
+          difficulty: question.difficulty,
+          timeLimit: question.time_limit,
+          question: question.question_text
+        }
+      };
+
+      setCandidate(prev => ({
+        ...prev,
+        chatHistory: [...prev.chatHistory, systemMessage]
+      }));
+
+      setTimeLeft(question.time_limit);
+      setIsTimerActive(true);
+      setIsPaused(false);
+    } catch (error) {
+      console.error('Error starting interview:', error);
+      toast({
+        title: "Interview start failed",
+        description: "Error starting interview. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const askNextQuestion = (questionNumber) => {
