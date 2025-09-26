@@ -439,52 +439,7 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     return questionNumber <= 2 ? 20 : questionNumber <= 4 ? 60 : 120;
   };
 
-  const finishInterview = () => {
-    const scores = candidate.chatHistory
-      .filter(msg => msg.type === 'user' && msg.score !== undefined)
-      .map(msg => msg.score);
-    
-    const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
-    
-    const completedCandidate = {
-      ...candidate,
-      interviewCompleted: true,
-      completedAt: new Date().toISOString(),
-      score: avgScore,
-      summary: `Interview completed with ${scores.length} questions answered. Average score: ${avgScore}/10. ${
-        avgScore >= 8 ? 'Excellent performance with strong technical knowledge.' : 
-        avgScore >= 6 ? 'Good performance with solid understanding.' :
-        'Needs improvement in technical areas.'
-      }`
-    };
-
-    // Add final message
-    const finalMessage = {
-      id: Date.now().toString(),
-      type: 'system',
-      message: `Interview completed! Your final score is ${avgScore}/10. ${completedCandidate.summary}`,
-      timestamp: new Date().toISOString()
-    };
-
-    completedCandidate.chatHistory.push(finalMessage);
-    
-    setCandidate(completedCandidate);
-
-    // Add to candidates list
-    setCandidates(prev => {
-      const existing = prev.find(c => c.id === completedCandidate.id);
-      if (existing) {
-        return prev.map(c => c.id === completedCandidate.id ? completedCandidate : c);
-      } else {
-        return [...prev, { ...completedCandidate, id: Date.now().toString() }];
-      }
-    });
-
-    toast({
-      title: "Interview Completed!",
-      description: `Final score: ${avgScore}/10`
-    });
-  };
+  // finishInterview function removed - using backend API instead
 
   const addSystemMessage = (message) => {
     const systemMessage = {
