@@ -409,16 +409,16 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
                     </div>
                   </div>
                   
-                  {selectedCandidate.score && (
+                  {selectedCandidate.candidate?.score && (
                     <Separator className="my-4" />
                   )}
                   
-                  {selectedCandidate.score && (
+                  {selectedCandidate.candidate?.score && (
                     <div>
                       <label className="text-sm font-medium text-slate-600">Final Score & Summary</label>
                       <div className="mt-2 flex items-start gap-3">
-                        {getScoreBadge(selectedCandidate.score)}
-                        <p className="text-sm text-slate-700 flex-1">{selectedCandidate.summary}</p>
+                        {getScoreBadge(selectedCandidate.candidate.score)}
+                        <p className="text-sm text-slate-700 flex-1">{selectedCandidate.candidate.summary}</p>
                       </div>
                     </div>
                   )}
