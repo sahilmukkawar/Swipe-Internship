@@ -232,34 +232,7 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     }
   };
 
-  const askNextQuestion = (questionNumber) => {
-    const difficulty = questionNumber <= 2 ? 'easy' : questionNumber <= 4 ? 'medium' : 'hard';
-    const timeLimit = difficulty === 'easy' ? 20 : difficulty === 'medium' ? 60 : 120;
-    const questions = interviewQuestions[difficulty];
-    const question = questions[Math.floor(Math.random() * questions.length)];
-
-    const systemMessage = {
-      id: Date.now().toString(),
-      type: 'system',
-      message: `Question ${questionNumber} (${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} - ${timeLimit}s): ${question}`,
-      timestamp: new Date().toISOString(),
-      question: {
-        number: questionNumber,
-        difficulty: difficulty.charAt(0).toUpperCase() + difficulty.slice(1),
-        timeLimit,
-        question
-      }
-    };
-
-    setCandidate(prev => ({
-      ...prev,
-      chatHistory: [...prev.chatHistory, systemMessage]
-    }));
-
-    setTimeLeft(timeLimit);
-    setIsTimerActive(true);
-    setIsPaused(false);
-  };
+  // askNextQuestion function removed - using backend API instead
 
   const handleSendMessage = async () => {
     if (!currentMessage.trim() || showMissingFields) return;
