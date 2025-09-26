@@ -378,7 +378,7 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Eye className="h-5 w-5" />
-              Candidate Details - {selectedCandidate?.name}
+              Candidate Details - {selectedCandidate?.candidate?.name}
             </DialogTitle>
           </DialogHeader>
           
