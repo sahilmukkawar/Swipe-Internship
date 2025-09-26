@@ -62,8 +62,57 @@ class InterviewAPITester:
     
     def create_test_resume_file(self) -> io.BytesIO:
         """Create a test resume file for upload"""
-        resume_content = """
-John Smith
+        try:
+            from reportlab.pdfgen import canvas
+            from reportlab.lib.pagesizes import letter
+            
+            # Create PDF in memory
+            buffer = io.BytesIO()
+            p = canvas.Canvas(buffer, pagesize=letter)
+            
+            # Add resume content
+            y_position = 750
+            resume_lines = [
+                "John Smith",
+                "Software Engineer",
+                "Email: john.smith@email.com",
+                "Phone: +1-555-0123",
+                "",
+                "EXPERIENCE:",
+                "Senior Software Engineer at TechCorp (2020-2023)",
+                "- Developed scalable web applications using Python and React",
+                "- Led a team of 5 developers on microservices architecture",
+                "- Implemented CI/CD pipelines reducing deployment time by 60%",
+                "",
+                "Software Engineer at StartupXYZ (2018-2020)",
+                "- Built REST APIs using FastAPI and PostgreSQL",
+                "- Developed frontend components using React and TypeScript",
+                "- Collaborated with product team on feature requirements",
+                "",
+                "EDUCATION:",
+                "Bachelor of Science in Computer Science",
+                "University of Technology (2014-2018)",
+                "",
+                "SKILLS:",
+                "- Programming: Python, JavaScript, TypeScript, Java",
+                "- Frameworks: FastAPI, React, Node.js, Django",
+                "- Databases: PostgreSQL, MongoDB, Redis",
+                "- Cloud: AWS, Docker, Kubernetes",
+                "- Tools: Git, Jenkins, Jira"
+            ]
+            
+            for line in resume_lines:
+                p.drawString(50, y_position, line)
+                y_position -= 20
+            
+            p.save()
+            buffer.seek(0)
+            return buffer
+            
+        except ImportError:
+            # Fallback: create a simple text file with .pdf extension
+            # This won't work with the PDF parser but will test the endpoint
+            resume_content = """John Smith
 Software Engineer
 Email: john.smith@email.com
 Phone: +1-555-0123
@@ -72,12 +121,6 @@ EXPERIENCE:
 Senior Software Engineer at TechCorp (2020-2023)
 - Developed scalable web applications using Python and React
 - Led a team of 5 developers on microservices architecture
-- Implemented CI/CD pipelines reducing deployment time by 60%
-
-Software Engineer at StartupXYZ (2018-2020)
-- Built REST APIs using FastAPI and PostgreSQL
-- Developed frontend components using React and TypeScript
-- Collaborated with product team on feature requirements
 
 EDUCATION:
 Bachelor of Science in Computer Science
@@ -86,15 +129,12 @@ University of Technology (2014-2018)
 SKILLS:
 - Programming: Python, JavaScript, TypeScript, Java
 - Frameworks: FastAPI, React, Node.js, Django
-- Databases: PostgreSQL, MongoDB, Redis
-- Cloud: AWS, Docker, Kubernetes
-- Tools: Git, Jenkins, Jira
-        """
-        
-        file_buffer = io.BytesIO()
-        file_buffer.write(resume_content.encode('utf-8'))
-        file_buffer.seek(0)
-        return file_buffer
+- Databases: PostgreSQL, MongoDB, Redis"""
+            
+            file_buffer = io.BytesIO()
+            file_buffer.write(resume_content.encode('utf-8'))
+            file_buffer.seek(0)
+            return file_buffer
     
     def test_resume_upload(self) -> bool:
         """Test POST /api/candidates/upload-resume"""
