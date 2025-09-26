@@ -108,9 +108,17 @@ const InterviewerTab = ({ candidates, setCandidates }) => {
       }
     });
 
-  const handleViewDetails = (candidate) => {
-    setSelectedCandidate(candidate);
-    setShowDetails(true);
+  const handleViewDetails = async (candidate) => {
+    try {
+      setLoading(true);
+      const response = await axios.get(`${API}/candidates/${candidate.id}`);
+      setSelectedCandidate(response.data);
+      setShowDetails(true);
+    } catch (error) {
+      console.error('Error fetching candidate details:', error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getStatusBadge = (candidate) => {
