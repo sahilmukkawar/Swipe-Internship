@@ -143,7 +143,7 @@ SKILLS:
             resume_file = self.create_test_resume_file()
             
             files = {
-                'file': ('john_smith_resume.txt', resume_file, 'text/plain')
+                'file': ('john_smith_resume.pdf', resume_file, 'application/pdf')
             }
             
             response = self.session.post(
