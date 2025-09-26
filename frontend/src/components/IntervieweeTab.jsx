@@ -19,7 +19,10 @@ import {
   Play,
   Pause
 } from 'lucide-react';
-import { interviewQuestions } from '../mock';
+import axios from 'axios';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+const API = `${BACKEND_URL}/api`;
 
 const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) => {
   const [currentMessage, setCurrentMessage] = useState('');
