@@ -366,35 +366,98 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     }
   };
 
-  const handleTimeUp = () => {
+  const handleTimeUp = async () => {
     setIsTimerActive(false);
     
-    const timeUpMessage = {
-      id: Date.now().toString(),
-      type: 'user',
-      message: '[Time up - No answer provided]',
-      timestamp: new Date().toISOString(),
-      timeUsed: getCurrentQuestionTimeLimit(),
-      score: 0
-    };
+    try {
+      // Submit empty answer when time runs out
+      const response = await axios.post(`${API}/candidates/${candidate.id}/submit-answer`, {
+        question_id: candidate.currentQuestionId,
+        answer_text: '[Time up - No answer provided]',
+        time_used: getCurrentQuestionTimeLimit()
+      });
 
-    const updatedCandidate = {
-      ...candidate,
-      chatHistory: [...candidate.chatHistory, timeUpMessage]
-    };
+      const { score, feedback, next_question, interview_completed, final_score, summary } = response.data;
 
-    setCandidate(updatedCandidate);
+      const timeUpMessage = {
+        id: Date.now().toString(),
+        type: 'user',
+        message: '[Time up - No answer provided]',
+        timestamp: new Date().toISOString(),
+        timeUsed: getCurrentQuestionTimeLimit(),
+        score: score
+      };
 
-    if (candidate.currentQuestion < 6) {
-      setTimeout(() => {
-        setCandidate(prev => ({
-          ...prev,
-          currentQuestion: prev.currentQuestion + 1
-        }));
-        askNextQuestion(candidate.currentQuestion + 1);
-      }, 1500);
-    } else {
-      finishInterview();
+      const updatedCandidate = {
+        ...candidate,
+        chatHistory: [...candidate.chatHistory, timeUpMessage]
+      };
+
+      setCandidate(updatedCandidate);
+
+      if (interview_completed) {
+        // Interview finished
+        const finalMessage = {
+          id: Date.now().toString(),
+          type: 'system',
+          message: `Interview completed! Your final score is ${final_score}/10. ${summary}`,
+          timestamp: new Date().toISOString()
+        };
+
+        const completedCandidate = {
+          ...updatedCandidate,
+          interviewCompleted: true,
+          completedAt: new Date().toISOString(),
+          score: final_score,
+          summary: summary,
+          chatHistory: [...updatedCandidate.chatHistory, finalMessage]
+        };
+
+        setCandidate(completedCandidate);
+
+        setCandidates(prev => {
+          const existing = prev.find(c => c.id === completedCandidate.id);
+          if (existing) {
+            return prev.map(c => c.id === completedCandidate.id ? completedCandidate : c);
+          } else {
+            return [...prev, completedCandidate];
+          }
+        });
+
+        toast({
+          title: "Interview Completed!",
+          description: `Final score: ${final_score}/10`
+        });
+      } else if (next_question) {
+        // Move to next question
+        setTimeout(() => {
+          const nextQuestionMessage = {
+            id: Date.now().toString(),
+            type: 'system',
+            message: `Question ${next_question.question_number} (${next_question.difficulty} - ${next_question.time_limit}s): ${next_question.question_text}`,
+            timestamp: new Date().toISOString(),
+            question: {
+              number: next_question.question_number,
+              difficulty: next_question.difficulty,
+              timeLimit: next_question.time_limit,
+              question: next_question.question_text
+            }
+          };
+
+          setCandidate(prev => ({
+            ...prev,
+            currentQuestion: next_question.question_number,
+            currentQuestionId: next_question.id,
+            chatHistory: [...prev.chatHistory, nextQuestionMessage]
+          }));
+
+          setTimeLeft(next_question.time_limit);
+          setIsTimerActive(true);
+          setIsPaused(false);
+        }, 1500);
+      }
+    } catch (error) {
+      console.error('Error handling time up:', error);
     }
   };
 
