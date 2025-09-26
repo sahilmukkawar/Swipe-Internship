@@ -136,40 +136,54 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     }
   };
 
-  const handleMissingFieldSubmit = () => {
+  const handleMissingFieldSubmit = async () => {
     if (!missingFieldInput.trim()) return;
 
-    const updatedCandidate = {
-      ...candidate,
-      [currentMissingField]: missingFieldInput,
-      chatHistory: [
-        ...candidate.chatHistory,
-        {
-          id: Date.now().toString(),
-          type: 'user',
-          message: missingFieldInput,
-          timestamp: new Date().toISOString()
-        }
-      ]
-    };
+    try {
+      // Update candidate information on backend
+      await axios.post(`${API}/candidates/${candidate.id}/update-info`, {
+        [currentMissingField]: missingFieldInput
+      });
 
-    // Check if all fields are now complete
-    const missing = [];
-    if (!updatedCandidate.name) missing.push('name');
-    if (!updatedCandidate.email) missing.push('email');  
-    if (!updatedCandidate.phone) missing.push('phone');
+      const updatedCandidate = {
+        ...candidate,
+        [currentMissingField]: missingFieldInput,
+        chatHistory: [
+          ...candidate.chatHistory,
+          {
+            id: Date.now().toString(),
+            type: 'user',
+            message: missingFieldInput,
+            timestamp: new Date().toISOString()
+          }
+        ]
+      };
 
-    if (missing.length > 0) {
-      setCurrentMissingField(missing[0]);
-      addSystemMessage(`Thank you! Now please provide your ${missing[0]}:`);
-    } else {
-      setShowMissingFields(false);
-      addSystemMessage('Perfect! All information collected. Let\'s begin your technical interview.');
-      setTimeout(() => startInterview(), 1000);
+      // Check if all fields are now complete
+      const missing = [];
+      if (!updatedCandidate.name) missing.push('name');
+      if (!updatedCandidate.email) missing.push('email');  
+      if (!updatedCandidate.phone) missing.push('phone');
+
+      if (missing.length > 0) {
+        setCurrentMissingField(missing[0]);
+        addSystemMessage(`Thank you! Now please provide your ${missing[0]}:`);
+      } else {
+        setShowMissingFields(false);
+        addSystemMessage('Perfect! All information collected. Let\'s begin your technical interview.');
+        setTimeout(() => startInterview(), 1000);
+      }
+
+      setCandidate(updatedCandidate);
+      setMissingFieldInput('');
+    } catch (error) {
+      console.error('Error updating candidate info:', error);
+      toast({
+        title: "Update failed",
+        description: "Error updating information. Please try again.",
+        variant: "destructive"
+      });
     }
-
-    setCandidate(updatedCandidate);
-    setMissingFieldInput('');
   };
 
   const startInterview = () => {
