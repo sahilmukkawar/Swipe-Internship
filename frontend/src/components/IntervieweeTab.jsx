@@ -61,7 +61,7 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     return () => clearInterval(interval);
   }, [isTimerActive, timeLeft, isPaused]);
 
-  const handleFileUpload = (event) => {
+  const handleFileUpload = async (event) => {
     const file = event.target.files[0];
     if (!file) return;
 
@@ -74,54 +74,66 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
       return;
     }
 
-    // Mock extraction - in real app would process the file
-    const extractedData = {
-      name: 'John Doe', // Mock extracted name
-      email: '', // Simulate missing email
-      phone: '+1-555-0123'
-    };
+    try {
+      setIsTyping(true);
+      
+      const formData = new FormData();
+      formData.append('file', file);
 
-    const updatedCandidate = {
-      ...candidate,
-      ...extractedData,
-      resumeUploaded: true,
-      chatHistory: [
-        ...candidate.chatHistory,
-        {
-          id: Date.now().toString(),
-          type: 'user',
-          message: `Resume uploaded: ${file.name}`,
-          timestamp: new Date().toISOString()
-        },
-        {
-          id: (Date.now() + 1).toString(),
-          type: 'system',
-          message: 'Resume processed successfully! I extracted your information.',
-          timestamp: new Date().toISOString()
+      const response = await axios.post(`${API}/candidates/upload-resume`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
         }
-      ]
-    };
+      });
 
-    setCandidate(updatedCandidate);
-    
-    // Check for missing fields
-    const missing = [];
-    if (!extractedData.name) missing.push('name');
-    if (!extractedData.email) missing.push('email');
-    if (!extractedData.phone) missing.push('phone');
+      const { candidate_id, extracted_data, missing_fields } = response.data;
 
-    if (missing.length > 0) {
-      setCurrentMissingField(missing[0]);
-      setShowMissingFields(true);
-      addSystemMessage(`I need to collect some missing information. Please provide your ${missing[0]}:`);
-    } else {
-      startInterview();
+      const updatedCandidate = {
+        ...candidate,
+        id: candidate_id,
+        ...extracted_data,
+        resumeUploaded: true,
+        chatHistory: [
+          ...candidate.chatHistory,
+          {
+            id: Date.now().toString(),
+            type: 'user',
+            message: `Resume uploaded: ${file.name}`,
+            timestamp: new Date().toISOString()
+          },
+          {
+            id: (Date.now() + 1).toString(),
+            type: 'system',
+            message: 'Resume processed successfully! I extracted your information.',
+            timestamp: new Date().toISOString()
+          }
+        ]
+      };
+
+      setCandidate(updatedCandidate);
+      setIsTyping(false);
+
+      if (missing_fields.length > 0) {
+        setCurrentMissingField(missing_fields[0]);
+        setShowMissingFields(true);
+        addSystemMessage(`I need to collect some missing information. Please provide your ${missing_fields[0]}:`);
+      } else {
+        startInterview();
+      }
+
+      toast({
+        title: "Resume uploaded successfully",
+        description: "Information extracted and processed."
+      });
+    } catch (error) {
+      setIsTyping(false);
+      console.error('Error uploading resume:', error);
+      toast({
+        title: "Upload failed",
+        description: "Error processing resume. Please try again.",
+        variant: "destructive"
+      });
     }
-
-    toast({
-      title: "Resume uploaded successfully",
-      description: "Information extracted and processed."
-    });
   };
 
   const handleMissingFieldSubmit = () => {
