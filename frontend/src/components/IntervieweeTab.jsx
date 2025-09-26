@@ -261,38 +261,108 @@ const IntervieweeTab = ({ candidate, setCandidate, candidates, setCandidates }) 
     setIsPaused(false);
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!currentMessage.trim() || showMissingFields) return;
 
-    const userMessage = {
-      id: Date.now().toString(),
-      type: 'user',
-      message: currentMessage,
-      timestamp: new Date().toISOString(),
-      timeUsed: isTimerActive ? (getCurrentQuestionTimeLimit() - timeLeft) : 0,
-      score: Math.floor(Math.random() * 4) + 7 // Mock score 7-10
-    };
+    try {
+      setIsTimerActive(false);
+      const timeUsed = getCurrentQuestionTimeLimit() - timeLeft;
 
-    const updatedCandidate = {
-      ...candidate,
-      chatHistory: [...candidate.chatHistory, userMessage]
-    };
+      // Submit answer to backend
+      const response = await axios.post(`${API}/candidates/${candidate.id}/submit-answer`, {
+        question_id: candidate.currentQuestionId,
+        answer_text: currentMessage,
+        time_used: timeUsed
+      });
 
-    setCandidate(updatedCandidate);
-    setCurrentMessage('');
-    setIsTimerActive(false);
+      const { score, feedback, next_question, interview_completed, final_score, summary } = response.data;
 
-    // Move to next question or finish interview
-    if (candidate.currentQuestion < 6) {
-      setTimeout(() => {
-        setCandidate(prev => ({
-          ...prev,
-          currentQuestion: prev.currentQuestion + 1
-        }));
-        askNextQuestion(candidate.currentQuestion + 1);
-      }, 1500);
-    } else {
-      finishInterview();
+      const userMessage = {
+        id: Date.now().toString(),
+        type: 'user',
+        message: currentMessage,
+        timestamp: new Date().toISOString(),
+        timeUsed: timeUsed,
+        score: score
+      };
+
+      const updatedCandidate = {
+        ...candidate,
+        chatHistory: [...candidate.chatHistory, userMessage]
+      };
+
+      setCandidate(updatedCandidate);
+      setCurrentMessage('');
+
+      if (interview_completed) {
+        // Interview finished
+        const finalMessage = {
+          id: Date.now().toString(),
+          type: 'system',
+          message: `Interview completed! Your final score is ${final_score}/10. ${summary}`,
+          timestamp: new Date().toISOString()
+        };
+
+        const completedCandidate = {
+          ...updatedCandidate,
+          interviewCompleted: true,
+          completedAt: new Date().toISOString(),
+          score: final_score,
+          summary: summary,
+          chatHistory: [...updatedCandidate.chatHistory, finalMessage]
+        };
+
+        setCandidate(completedCandidate);
+
+        // Add to candidates list
+        setCandidates(prev => {
+          const existing = prev.find(c => c.id === completedCandidate.id);
+          if (existing) {
+            return prev.map(c => c.id === completedCandidate.id ? completedCandidate : c);
+          } else {
+            return [...prev, completedCandidate];
+          }
+        });
+
+        toast({
+          title: "Interview Completed!",
+          description: `Final score: ${final_score}/10`
+        });
+      } else if (next_question) {
+        // Move to next question
+        setTimeout(() => {
+          const nextQuestionMessage = {
+            id: Date.now().toString(),
+            type: 'system',
+            message: `Question ${next_question.question_number} (${next_question.difficulty} - ${next_question.time_limit}s): ${next_question.question_text}`,
+            timestamp: new Date().toISOString(),
+            question: {
+              number: next_question.question_number,
+              difficulty: next_question.difficulty,
+              timeLimit: next_question.time_limit,
+              question: next_question.question_text
+            }
+          };
+
+          setCandidate(prev => ({
+            ...prev,
+            currentQuestion: next_question.question_number,
+            currentQuestionId: next_question.id,
+            chatHistory: [...prev.chatHistory, nextQuestionMessage]
+          }));
+
+          setTimeLeft(next_question.time_limit);
+          setIsTimerActive(true);
+          setIsPaused(false);
+        }, 1500);
+      }
+    } catch (error) {
+      console.error('Error submitting answer:', error);
+      toast({
+        title: "Submission failed",
+        description: "Error submitting answer. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
